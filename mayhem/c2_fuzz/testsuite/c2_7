@@ -1,0 +1,1 @@
+(name = "xterm" && class_g *= "XTerm") || window_type = "dock"

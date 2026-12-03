@@ -1,0 +1,9 @@
+project: savantenvs/picom
+target: script_fuzz
+testsuite:
+  - https://$MAYHEM_DOMAIN/$MAYHEM_PROJECT/$MAYHEM_TARGET/testsuite.tar
+  - file://mayhem/script_fuzz/testsuite
+cmds:
+  - cmd: /mayhem/script_fuzz
+    libfuzzer: true
+    timeout: 5

@@ -1,0 +1,6 @@
+offset-x = "(1 - slide) * window-width";
+opacity = { curve = "cubic-bezier(0.25, 0.1, 0.25, 1)"; duration = 0.3; start = "window-raw-opacity-before"; end = "window-raw-opacity"; };
+slide = { curve = "linear"; duration = 0.3; delay = 0.05; start = 0; end = 1; };
+scale-x = "0.5 + slide / 2";
+crop-width = "window-width * slide";
+shadow-opacity = "opacity";

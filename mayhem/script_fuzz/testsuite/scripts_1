@@ -1,0 +1,118 @@
+		a = 10; 
+		b = "a * 2";
+		c = "(b - 1) * (a+1)";
+		d = "- e - 1"; 
+		e : { 
+			curve = "cubic-bezier(0.5,0.5, 0.5, 0.5)"; 
+			duration = "a"; 
+			delay = 0.5; 
+			start = 10; 
+			end = "2 * c"; 
+		}; 
+		f : { 
+			curve = "cubic-bezier(0.1,0.2, 0.3, 0.4)"; 
+			duration = 10; 
+			delay = 0.5; 
+			start = "e + 1"; 
+			end = "f - 1"; 
+		}; 
+		neg = "-a"; 
+		timing1 : { 
+			duration = 10; 
+			start = 1; 
+			end = 0; 
+		};
+		timing2 : { 
+			curve = "steps(1, jump-start)"; 
+			duration = 10; 
+			start = 1; 
+			end = 0; 
+		};";
+	struct script_output_info outputs[] = {{"a"}, {"b"}, {"c"}, {"d"}, {"e"}, {NULL}};
+	char *err = NULL;
+	struct script *script = NULL;
+	script_compile_str(metadata, str, outputs, &err, &script);
+	if (err) {
+		log_error("err: %s\n", err);
+		free(err);
+	}
+	TEST_NOTEQUAL(script, NULL);
+	TEST_EQUAL(err, NULL);
+	if (script) {
+		struct variable_allocation *c;
+		HASH_FIND_STR(script->vars, "c", c);
+		TEST_NOTEQUAL(c, NULL);
+
+		struct script_instance *instance = script_instance_new(script);
+		auto result = script_instance_evaluate(instance, NULL, true);
+		TEST_EQUAL(result, SCRIPT_EVAL_OK);
+		TEST_EQUAL(instance->memory[script->elapsed_slot + 1], 10.5);
+		TEST_EQUAL(instance->memory[outputs[0].slot], 10);
+		TEST_EQUAL(instance->memory[outputs[1].slot], 20);
+		TEST_EQUAL(instance->memory[outputs[2].slot], 209);
+		TEST_EQUAL(instance->memory[outputs[3].slot], -11);
+		TEST_EQUAL(instance->memory[outputs[4].slot], 10);
+		TEST_TRUE(!script_instance_is_finished(instance));
+
+		instance->memory[instance->script->elapsed_slot] += 5.5;
+		result = script_instance_evaluate(instance, NULL, false);
+		TEST_EQUAL(result, SCRIPT_EVAL_OK);
+		TEST_EQUAL(instance->memory[outputs[4].slot], 214);
+
+		instance->memory[instance->script->elapsed_slot] += 5.5;
+		result = script_instance_evaluate(instance, NULL, false);
+		TEST_EQUAL(result, SCRIPT_EVAL_OK);
+		TEST_EQUAL(instance->memory[outputs[0].slot], 10);
+		TEST_EQUAL(instance->memory[outputs[1].slot], 20);
+		TEST_EQUAL(instance->memory[outputs[2].slot], 209);
+		TEST_EQUAL(instance->memory[outputs[3].slot], -419);
+		TEST_EQUAL(instance->memory[outputs[4].slot], 418);
+		TEST_TRUE(script_instance_is_finished(instance));
+		free(instance);
+		script_free(script);
+	}
+}
+TEST_CASE(scripts_report_cycle) {
+	static const char *str = "
+		a = "c"; 
+		b = "a * 2";
+		c = "b + 1";";
+	char *err = NULL;
+	struct script *script = NULL;
+	script_compile_str(metadata, str, NULL, &err, &script);
+	TEST_EQUAL(script, NULL);
+	TEST_NOTEQUAL(err, NULL);
+	TEST_STREQUAL(err, "Cyclic references detected in animation script defined at "
+	                   "line 0: a -> c -> b -> a");
+	free(err);
+}
+TEST_CASE(script_errors) {
+	static const char *cases[][2] = {
+	    {"a = "1 @ 2 ";", "Failed to parse expression at line 1. Expected one of "
+	                        ""+-*/^", got '@'."},
+	    {"a = { curve = "asdf";};", "Cannot parse curve at line 1: Unknown curve "
+	                                  "type "asdf"."},
+	    {"a = { curve = "steps(a)";};", "Cannot parse curve at line 1: Invalid "
+	                                      "step count at "a)"."},
+	    {"a = { curve = "steps(1)";};", "Cannot parse curve at line 1: Invalid "
+	                                      "steps argument list "(1)"."},
+	    {"a = "1 + +";", "Failed to parse expression at line 1. Expected a number "
+	                       "or a variable name, got "+"."},
+	    {"a = "1)";", "Failed to parse expression at line 1. Unmatched ')' in "
+	                    "expression "1)""},
+	    {"a = {};", "Transition definition does not contain a start value or "
+	                "expression. Line 1."},
+	    {"a = { duration = 0; start = 0; end = 0; };", "Duration must be greater "
+	                                                   "than 0. Line 1."},
+	};
+	char *err = NULL;
+	struct script *script = NULL;
+	for (size_t i = 0; i < ARR_SIZE(cases); i++) {
+		script_compile_str(metadata, cases[i][0], NULL, &err, &script);
+		TEST_EQUAL(script, NULL);
+		TEST_NOTEQUAL(err, NULL);
+		TEST_STREQUAL(err, cases[i][1]);
+		free(err);
+		err = NULL;
+	}
+}

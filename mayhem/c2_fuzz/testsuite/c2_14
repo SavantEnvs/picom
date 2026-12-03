@@ -1,0 +1,1 @@
+group_focused && x > 100 && y < -5 && width >= 640 && height <= 480 && border_width = 0

@@ -1,0 +1,1 @@
+!(name != "xterm" && class_g *= "XTerm") || !name != "xterm"

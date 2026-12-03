@@ -1,0 +1,11 @@
+project: savantenvs/picom
+target: config_fuzz
+testsuite:
+  - https://$MAYHEM_DOMAIN/$MAYHEM_PROJECT/$MAYHEM_TARGET/testsuite.tar
+  - file://mayhem/config_fuzz/testsuite
+cmds:
+  - cmd: /mayhem/config_fuzz
+    libfuzzer: true
+    # seeds parsing_test.conf (14390 B) and picom.sample.conf (9565 B) exceed the 8192 B default cap
+    max_length: 65536
+    timeout: 5

@@ -1,0 +1,1 @@
+role = 'browser' && !fullscreen && override_redirect
